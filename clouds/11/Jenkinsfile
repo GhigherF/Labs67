@@ -1,0 +1,69 @@
+pipeline {
+    agent any
+
+    environment {
+        DOCKER_IMAGE = 'hotel-server'
+        SERVER_DEPLOYMENT = 'hotel-server-deployment'
+        SERVER_CONTAINER = 'hotel-server'
+        TAG = "${env.BUILD_NUMBER}"
+        SOLUTION = 'Server\\Server.csproj'
+        TEST_PROJECT = 'Server.Tests\\Server.Tests.csproj'
+    }
+
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timestamps()
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo 'Получение исходного кода из Git'
+                checkout scm
+            }
+        }
+        stage('Restore') {
+            steps {
+                echo 'Восстановление зависимостей .NET'
+                bat "dotnet restore %SOLUTION%"
+            }
+        }
+        stage('Build') {
+            steps {
+                echo 'Сборка проекта'
+                bat "dotnet build %SOLUTION% --configuration Release"
+            }
+        }
+        stage('Test') {
+            steps {
+                echo 'Запуск Unit-тестов'
+                bat "dotnet test %TEST_PROJECT% --configuration Release"
+            }
+        }
+        stage('Package') {
+            steps {
+                echo 'Создание Docker-образа'
+                bat "docker build -t %DOCKER_IMAGE%:%TAG% Server"
+            }
+        }
+        stage('Deploy') {
+            steps {
+                echo 'Развертывание новой версии в Kubernetes'
+                bat "kubectl set image deployment/%SERVER_DEPLOYMENT% %SERVER_CONTAINER%=%DOCKER_IMAGE%:%TAG%"
+                bat 'kubectl rollout status deployment/hotel-server-deployment --timeout=120s'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline завершён успешно'
+        }
+        failure {
+            echo 'Pipeline завершён с ошибкой'
+        }
+        always {
+            echo 'Итог сборки: ${currentBuild.result}'
+        }
+    }
+}

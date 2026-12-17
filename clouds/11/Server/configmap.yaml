@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hotel-server-config
+  labels:
+    app: hotel-server
+    component: config
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  ASPNETCORE_URLS: "http://+:8080"
+  HOTEL_APP_NAME: "Hotel Booking Server - Kubernetes Lab 9"
+  HOTEL_DATABASE_PATH: "/data/hotel.db"
+  ConnectionStrings__HotelPrimaryDb: "Data Source=/data/hotel_primary.db"
+  ConnectionStrings__HotelReplicaDb: "Data Source=/data/hotel_replica.db"
+  NODES_SERVICE_URL: "http://hotel-nodes:8080"
+  BROKER_SERVICE_URL: "http://hotel-brokers:8080"

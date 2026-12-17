@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: hotel-server-service
+  labels:
+    app: hotel-server
+spec:
+  type: ClusterIP
+  selector:
+    app: hotel-server
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hotel-nodes
+  labels:
+    app: hotel-nodes
+spec:
+  type: ClusterIP
+  selector:
+    app: hotel-nodes
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hotel-brokers
+  labels:
+    app: hotel-brokers
+spec:
+  type: ClusterIP
+  selector:
+    app: hotel-brokers
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

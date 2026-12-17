@@ -1,0 +1,176 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-server-deployment
+  labels:
+    app: hotel-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hotel-server
+  template:
+    metadata:
+      labels:
+        app: hotel-server
+    spec:
+      containers:
+        - name: hotel-server
+          image: hotel-server:lab8-k8s
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: HOTEL_COMPONENT
+              value: api
+          envFrom:
+            - configMapRef:
+                name: hotel-server-config
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: hotel-data
+              mountPath: /data
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: hotel-data
+          emptyDir: {}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        fsGroup: 1654
+      restartPolicy: Always
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-nodes-deployment
+  labels:
+    app: hotel-nodes
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hotel-nodes
+  template:
+    metadata:
+      labels:
+        app: hotel-nodes
+    spec:
+      containers:
+        - name: hotel-nodes
+          image: hotel-server:lab8-k8s
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: HOTEL_COMPONENT
+              value: nodes
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_URLS
+              value: http://+:8080
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 384Mi
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+      restartPolicy: Always
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-brokers-deployment
+  labels:
+    app: hotel-brokers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hotel-brokers
+  template:
+    metadata:
+      labels:
+        app: hotel-brokers
+    spec:
+      containers:
+        - name: hotel-brokers
+          image: hotel-server:lab8-k8s
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: HOTEL_COMPONENT
+              value: brokers
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_URLS
+              value: http://+:8080
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 384Mi
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+      restartPolicy: Always
