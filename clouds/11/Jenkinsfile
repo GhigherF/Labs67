@@ -6,8 +6,8 @@ pipeline {
         SERVER_DEPLOYMENT = 'hotel-server-deployment'
         SERVER_CONTAINER = 'hotel-server'
         TAG = "${env.BUILD_NUMBER}"
-        SOLUTION = 'Server\\Server.csproj'
-        TEST_PROJECT = 'Server.Tests\\Server.Tests.csproj'
+        SOLUTION = 'clouds\\11\\Server\\Server.csproj'
+        TEST_PROJECT = 'clouds\\11\\Server.Tests\\Server.Tests.csproj'
     }
 
     options {
@@ -43,7 +43,7 @@ pipeline {
         stage('Package') {
             steps {
                 echo 'Создание Docker-образа'
-                bat "docker build -t %DOCKER_IMAGE%:%TAG% Server"
+                bat "docker build -t %DOCKER_IMAGE%:%TAG% clouds/11/Server"
             }
         }
         stage('Deploy') {
