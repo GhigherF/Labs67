@@ -122,6 +122,6 @@ public class BookingServiceTests : IDisposable
         _service.SetPrimaryAvailable(true);
         status = _service.GetDatabaseStatus();
         Assert.Equal(BookingService.DatabaseAvailability.AVAILABLE, status.Primary);
-        Assert.Equal("WRONG!!", status.ActiveDatabase);
+        Assert.Equal("Primary", status.ActiveDatabase);
     }
 }
