@@ -18,12 +18,14 @@ builder.Configuration["ConnectionStrings:HotelDb"] = connectionString;
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<BookingService>();
-builder.Services.AddSingleton<EventBroker>(provider =>
-    new EventBroker("broker-1", provider.GetRequiredService<ILogger<EventBroker>>())
-);
-builder.Services.AddSingleton<EventBroker>(provider =>
-    new EventBroker("broker-2", provider.GetRequiredService<ILogger<EventBroker>>())
-);
+builder.Services.AddSingleton<EventBroker>(provider => new EventBroker(
+    "broker-1",
+    provider.GetRequiredService<ILogger<EventBroker>>()
+));
+builder.Services.AddSingleton<EventBroker>(provider => new EventBroker(
+    "broker-2",
+    provider.GetRequiredService<ILogger<EventBroker>>()
+));
 builder.Services.AddSingleton<EventBrokerCluster>();
 builder.Services.AddSingleton<IHostedService>(provider =>
     provider.GetRequiredService<EventBrokerCluster>()
@@ -46,6 +48,8 @@ builder.Services.AddSingleton<IControllableEventSubscriber>(provider =>
     provider.GetRequiredService<AnalyticsSubscriber>()
 );
 builder.Services.AddSingleton<EventSubscriberRegistry>();
+
+builder.Services.AddSingleton<NodeCluster>();
 
 var app = builder.Build();
 
@@ -71,14 +75,13 @@ app.MapGet(
     (Guid eventId, EventBrokerCluster brokers) =>
     {
         var report = brokers.GetDeliveryReport(eventId);
-        return report is null ? Results.NotFound(new { message = "Event not found." }) : Results.Ok(report);
+        return report is null
+            ? Results.NotFound(new { message = "Event not found." })
+            : Results.Ok(report);
     }
 );
 
-app.MapGet(
-    "/api/brokers",
-    (EventBrokerCluster brokers) => Results.Ok(brokers.GetBrokerStatuses())
-);
+app.MapGet("/api/brokers", (EventBrokerCluster brokers) => Results.Ok(brokers.GetBrokerStatuses()));
 
 app.MapPost(
     "/api/brokers/{brokerId}/availability",
@@ -106,7 +109,9 @@ app.MapGet(
     {
         var subscriber = subscribers
             .GetSubscribers()
-            .FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
+            .FirstOrDefault(item =>
+                string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)
+            );
 
         return subscriber is null
             ? Results.NotFound(new { message = $"Subscriber not found: {name}" })
@@ -180,6 +185,158 @@ app.MapGet(
 app.MapGet(
     "/api/notifications",
     (NotificationSubscriber notifications) => Results.Ok(notifications.GetNotifications())
+);
+
+app.MapGet("/api/nodes", (NodeCluster cluster) => Results.Ok(cluster.GetNodes()));
+
+app.MapGet(
+    "/api/nodes/{nodeId}",
+    (int nodeId, NodeCluster cluster) =>
+    {
+        var node = cluster.GetNode(nodeId);
+        return node is null
+            ? Results.NotFound(new { message = $"Node {nodeId} not found." })
+            : Results.Ok(node);
+    }
+);
+
+app.MapPost(
+    "/api/nodes/elect",
+    (NodeCluster cluster) =>
+    {
+        var result = cluster.ElectLeader();
+        if (result.Status == "FAILED")
+            return Results.BadRequest(new { message = result.Error });
+        return Results.Ok(result);
+    }
+);
+
+app.MapPost(
+    "/api/nodes/{nodeId}/fail",
+    (int nodeId, NodeCluster cluster) =>
+    {
+        try
+        {
+            var result = cluster.FailNode(nodeId);
+            return Results.Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.BadRequest(new { message = ex.Message });
+        }
+    }
+);
+
+app.MapPost(
+    "/api/nodes/{nodeId}/restore",
+    (int nodeId, NodeCluster cluster) =>
+    {
+        try
+        {
+            var result = cluster.RestoreNode(nodeId);
+            return Results.Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.BadRequest(new { message = ex.Message });
+        }
+    }
+);
+
+app.MapPost(
+    "/api/nodes/{nodeId}/heartbeat",
+    (int nodeId, NodeCluster cluster) =>
+    {
+        try
+        {
+            var alive = cluster.CheckHeartbeat(nodeId);
+            return Results.Ok(
+                new
+                {
+                    nodeId,
+                    alive,
+                    state = alive == true ? "AVAILABLE" : "FAILED",
+                }
+            );
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.BadRequest(new { message = ex.Message });
+        }
+    }
+);
+
+app.MapPost(
+    "/api/nodes/heartbeat",
+    (NodeHeartbeatRequest request, NodeCluster cluster) =>
+    {
+        try
+        {
+            return Results.Ok(cluster.SendHeartbeat(request.SenderId, request.TargetId));
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.BadRequest(new { message = ex.Message });
+        }
+    }
+);
+
+app.MapPost(
+    "/api/nodes/{senderId}/heartbeat/{targetId}",
+    (int senderId, int targetId, NodeCluster cluster) =>
+    {
+        try
+        {
+            return Results.Ok(cluster.SendHeartbeat(senderId, targetId));
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.BadRequest(new { message = ex.Message });
+        }
+    }
+);
+
+app.MapPost(
+    "/api/nodes/message",
+    (NodeMessageRequest request, NodeCluster cluster) =>
+    {
+        try
+        {
+            return Results.Ok(
+                cluster.SendMessage(request.SenderId, request.TargetId, request.Message)
+            );
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.BadRequest(new { message = ex.Message });
+        }
+    }
+);
+
+app.MapPost(
+    "/api/nodes/propose",
+    (int proposerId, string proposalValue, NodeCluster cluster) =>
+    {
+        var result = cluster.ProposeValue(proposerId, proposalValue);
+        if (result.Status == "FAILED" && result.Error is not null)
+            return Results.BadRequest(new { message = result.Error });
+        if (result.Status == "FAILED")
+            return Results.BadRequest(new { message = $"CONSENSUS NOT ACHIEVED: YES={result.YesVotes}, NO={result.NoVotes}, Majority required={result.MajorityRequired}" });
+        return Results.Ok(result);
+    }
+);
+
+app.MapGet("/api/nodes/consensus", (NodeCluster cluster) => Results.Ok(cluster.GetClusterStatus()));
+
+app.MapGet(
+    "/api/nodes/leader",
+    (NodeCluster cluster) =>
+    {
+        var leaderId = cluster.GetLeaderId();
+        return leaderId is int lid
+            ? Results.Ok(new { leaderId, leaderName = $"Node {lid}" })
+            : Results.Ok(new { leaderId = (int?)null, leaderName = "None" });
+    }
 );
 
 app.MapGet(

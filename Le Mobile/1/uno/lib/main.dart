@@ -12,7 +12,7 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
-//region lab2
+//region laba2
 
 mixin SpicyMixin {
   int scovilleUnits = 0;
@@ -414,6 +414,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const MyApp());
 
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
   //region 2-4
   print("Бургер");
   final burger = Burger('Трёхфунтовый с сыром', 541);
@@ -674,6 +675,7 @@ void main() async {
   //region lab7
 
   //endregion
+  });
 }
 
 class MyApp extends StatelessWidget {
@@ -786,66 +788,31 @@ class _Page1State extends State<Page1> {
 
   @override
   Widget build(BuildContext context) {
-    const backgroundColor = Color(0xFFF7F5F0);
-
     return Scaffold(
-      backgroundColor: backgroundColor,
       appBar: AppBar(
-        backgroundColor: backgroundColor,
-        scrolledUnderElevation: 0,
-        title: const Text(
-          'Меню кухни',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+        title: const Text('Меню кухни'),
         actions: [
           IconButton(
             tooltip: 'Файловая система',
             onPressed: _openFileSystem,
-            icon: const Icon(Icons.folder_open_outlined),
+            icon: const Icon(Icons.folder_outlined),
           ),
           IconButton(
             tooltip: 'Сортировка',
             onPressed: _chooseSorts,
             icon: const Icon(Icons.sort),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 20),
-            child: Center(
-              child: Text(
-                '${_foods.length} блюд',
-                style: TextStyle(color: Colors.grey.shade700),
-              ),
-            ),
-          ),
         ],
       ),
       body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 12, 20, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Что приготовим?',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Выберите блюдо, чтобы посмотреть его свойства',
-                  style: TextStyle(color: Color(0xFF77736D)),
-                ),
-              ],
-            ),
-          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            padding: const EdgeInsets.all(8),
             child: TextField(
               controller: _searchController,
               onChanged: (_) => _loadFoods(),
               decoration: InputDecoration(
-                hintText: 'Поиск по названию или типу',
+                hintText: 'Поиск',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchController.text.isEmpty
                     ? null
@@ -857,12 +824,8 @@ class _Page1State extends State<Page1> {
                         },
                         icon: const Icon(Icons.clear),
                       ),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
-                ),
+                isDense: true,
+                border: const OutlineInputBorder(),
               ),
             ),
           ),
@@ -874,89 +837,21 @@ class _Page1State extends State<Page1> {
                 : _foods.isEmpty
                 ? const Center(child: Text('Блюда не найдены'))
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                    itemExtent: 72,
                     itemCount: _foods.length,
-                    itemExtent: 124,
                     itemBuilder: (context, index) {
                       final entry = _foods[index];
                       final food = entry.food;
-                      final color = _foodColor(food);
-
-                      return Card(
-                        margin: const EdgeInsets.symmetric(vertical: 6),
-                        color: Colors.white,
-                        elevation: 1,
-                        shadowColor: Colors.black12,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
+                      return ListTile(
+                        leading: Icon(_foodIcon(food)),
+                        title: Text(food.name),
+                        subtitle: Text(
+                          '${_foodTypeName(food)} · '
+                          '${food.weightGrams.toStringAsFixed(0)} г · '
+                          '${_caloriesPer100g(food)} ккал/100 г',
                         ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => _openDetails(entry),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 52,
-                                  height: 52,
-                                  decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Icon(
-                                    _foodIcon(food),
-                                    color: color,
-                                    size: 28,
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        food.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 5),
-                                      Text(
-                                        _foodTypeName(food),
-                                        style: TextStyle(
-                                          color: color,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '${food.weightGrams.toStringAsFixed(0)} г'
-                                        '  ·  ${_caloriesPer100g(food)} ккал / 100 г',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: Colors.grey.shade600,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Icon(
-                                  Icons.chevron_right,
-                                  color: Colors.grey.shade500,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _openDetails(entry),
                       );
                     },
                   ),
@@ -981,7 +876,6 @@ class Page2 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final food = entry.food;
-    final color = _foodColor(food);
     final properties = <MapEntry<String, String>>[
       MapEntry('Тип блюда', _foodTypeName(food)),
       MapEntry('Вес порции', '${food.weightGrams.toStringAsFixed(0)} г'),
@@ -994,14 +888,8 @@ class Page2 extends StatelessWidget {
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F5F0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F5F0),
-        scrolledUnderElevation: 0,
-        title: const Text(
-          'Информация о блюде',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+        title: const Text('Информация о блюде'),
         actions: [
           IconButton(
             tooltip: 'Изменить',
@@ -1055,69 +943,18 @@ class Page2 extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Icon(_foodIcon(food), color: color, size: 34),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  food.name,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Свойства выбранной сущности меню',
-                  style: TextStyle(color: Colors.grey.shade600),
-                ),
-              ],
-            ),
+          ListTile(
+            leading: Icon(_foodIcon(food)),
+            title: Text(food.name),
+            subtitle: Text(_foodTypeName(food)),
           ),
-          const SizedBox(height: 18),
-          const Padding(
-            padding: EdgeInsets.only(left: 4, bottom: 10),
-            child: Text(
-              'Характеристики',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          const Divider(),
+          for (final property in properties)
+            _FoodPropertyRow(
+              label: property.key,
+              value: property.value,
             ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              children: [
-                for (var index = 0; index < properties.length; index++) ...[
-                  _FoodPropertyRow(
-                    label: properties[index].key,
-                    value: properties[index].value,
-                  ),
-                  if (index != properties.length - 1)
-                    Divider(height: 1, color: Colors.grey.shade200),
-                ],
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -1293,20 +1130,12 @@ class _FoodPropertyRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          Expanded(
-            child: Text(label, style: TextStyle(color: Colors.grey.shade700)),
-          ),
+          Expanded(child: Text(label)),
           const SizedBox(width: 16),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
         ],
       ),
     );
@@ -1331,12 +1160,6 @@ IconData _foodIcon(Food food) {
   if (food is Burger) return Icons.lunch_dining;
   if (food is Soup) return Icons.soup_kitchen;
   return Icons.restaurant;
-}
-
-Color _foodColor(Food food) {
-  if (food is Burger) return const Color(0xFFE7833B);
-  if (food is Soup) return const Color(0xFF4D9A75);
-  return const Color(0xFF6978C8);
 }
 
 enum SortField {
@@ -1988,16 +1811,6 @@ class _FileSystemPageState extends State<FileSystemPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const Text(
-                    'Каталоги приложения',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Пути получены через path_provider. Ограничения платформы '
-                    'показываются рядом с каждым каталогом.',
-                    style: TextStyle(color: Colors.grey.shade700),
-                  ),
                   const SizedBox(height: 12),
                   for (final result in _results) _DirectoryCard(result: result),
                   const SizedBox(height: 12),
@@ -2016,13 +1829,7 @@ class _FileSystemPageState extends State<FileSystemPage> {
                   ),
                   const SizedBox(height: 12),
                   if (_readResults.isNotEmpty) ...[
-                    const Text(
-                      'Результаты чтения',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    const Text('Результаты чтения'),
                     for (final result in _readResults)
                       ListTile(
                         contentPadding: EdgeInsets.zero,

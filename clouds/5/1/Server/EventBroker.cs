@@ -192,13 +192,12 @@ public sealed class EventBroker : BackgroundService
             if (!_queue.Writer.TryWrite(new DeliveryWorkItem(eventState, subscriber, 0)))
             {
                 Interlocked.Decrement(ref _pendingDeliveries);
-                eventState.Deliveries[subscriber.Name] = eventState.Deliveries[subscriber.Name]
-                    with
-                    {
-                        Status = "FAILED",
-                        CompletedAt = DateTimeOffset.UtcNow,
-                        LastError = "Broker queue is closed.",
-                    };
+                eventState.Deliveries[subscriber.Name] = eventState.Deliveries[subscriber.Name] with
+                {
+                    Status = "FAILED",
+                    CompletedAt = DateTimeOffset.UtcNow,
+                    LastError = "Broker queue is closed.",
+                };
             }
         }
 
@@ -209,8 +208,8 @@ public sealed class EventBroker : BackgroundService
 
     public IReadOnlyList<EventDeliveryReport> GetDeliveryReports()
     {
-        return _events.Values
-            .Select(CreateReport)
+        return _events
+            .Values.Select(CreateReport)
             .OrderByDescending(report => report.QueuedAt)
             .ToArray();
     }
@@ -355,21 +354,17 @@ public sealed class EventBroker : BackgroundService
 
     private static EventDeliveryReport CreateReport(EventState state)
     {
-        var deliveries = state.Deliveries.Values
-            .OrderBy(result => result.SubscriberName, StringComparer.Ordinal)
+        var deliveries = state
+            .Deliveries.Values.OrderBy(result => result.SubscriberName, StringComparer.Ordinal)
             .ToArray();
 
-        var status = deliveries.Length == 0
-            ? "NO_SUBSCRIBERS"
-            : deliveries.All(result => result.Status == "DELIVERED")
-                ? "DELIVERED"
-                : deliveries.Any(result =>
-                    result.Status is "QUEUED" or "PROCESSING" or "RETRYING"
-                )
-                    ? "PENDING"
-                    : deliveries.Any(result => result.Status == "DELIVERED")
-                        ? "PARTIAL"
-                        : "FAILED";
+        var status =
+            deliveries.Length == 0 ? "NO_SUBSCRIBERS"
+            : deliveries.All(result => result.Status == "DELIVERED") ? "DELIVERED"
+            : deliveries.Any(result => result.Status is "QUEUED" or "PROCESSING" or "RETRYING")
+                ? "PENDING"
+            : deliveries.Any(result => result.Status == "DELIVERED") ? "PARTIAL"
+            : "FAILED";
 
         return new EventDeliveryReport(
             state.Message,
@@ -385,9 +380,8 @@ public sealed class EventBroker : BackgroundService
         public string BrokerId { get; } = brokerId;
         public DomainEvent Message { get; } = message;
         public DateTimeOffset QueuedAt { get; } = queuedAt;
-        public ConcurrentDictionary<string, SubscriberDeliveryResult> Deliveries { get; } = new(
-            StringComparer.Ordinal
-        );
+        public ConcurrentDictionary<string, SubscriberDeliveryResult> Deliveries { get; } =
+            new(StringComparer.Ordinal);
     }
 
     private sealed record DeliveryWorkItem(

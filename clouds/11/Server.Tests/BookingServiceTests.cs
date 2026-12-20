@@ -33,11 +33,19 @@ public class BookingServiceTests : IDisposable
         var replica = Path.Combine(_root, "hotel_replica.db");
 
         var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new[]
-            {
-                new KeyValuePair<string, string>("ConnectionStrings:HotelPrimaryDb", $"Data Source={primary}"),
-                new KeyValuePair<string, string>("ConnectionStrings:HotelReplicaDb", $"Data Source={replica}"),
-            })
+            .AddInMemoryCollection(
+                new[]
+                {
+                    new KeyValuePair<string, string>(
+                        "ConnectionStrings:HotelPrimaryDb",
+                        $"Data Source={primary}"
+                    ),
+                    new KeyValuePair<string, string>(
+                        "ConnectionStrings:HotelReplicaDb",
+                        $"Data Source={replica}"
+                    ),
+                }
+            )
             .Build();
 
         _service = new BookingService(
@@ -53,9 +61,7 @@ public class BookingServiceTests : IDisposable
         {
             Directory.Delete(_root, true);
         }
-        catch
-        {
-        }
+        catch { }
     }
 
     [Fact]
@@ -116,6 +122,6 @@ public class BookingServiceTests : IDisposable
         _service.SetPrimaryAvailable(true);
         status = _service.GetDatabaseStatus();
         Assert.Equal(BookingService.DatabaseAvailability.AVAILABLE, status.Primary);
-        Assert.Equal("Primary", status.ActiveDatabase);
+        Assert.Equal("WRONG!!", status.ActiveDatabase);
     }
 }

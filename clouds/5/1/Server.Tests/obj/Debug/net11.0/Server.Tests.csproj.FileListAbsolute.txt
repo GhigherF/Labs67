@@ -134,3 +134,4 @@ C:\LABS67\labs67\clouds\5\1\Server.Tests\obj\Debug\net11.0\refint\Server.Tests.d
 C:\LABS67\labs67\clouds\5\1\Server.Tests\obj\Debug\net11.0\Server.Tests.pdb
 C:\LABS67\labs67\clouds\5\1\Server.Tests\obj\Debug\net11.0\Server.Tests.genruntimeconfig.cache
 C:\LABS67\labs67\clouds\5\1\Server.Tests\obj\Debug\net11.0\ref\Server.Tests.dll
+C:\LABS67\labs67\clouds\5\1\Server.Tests\bin\Debug\net11.0\Server.exe

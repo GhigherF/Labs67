@@ -1,0 +1,58 @@
+name: lab8
+
+services:
+  hotel-api:
+    image: hotel-server:lab8
+    build:
+      context: ./Server
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      HOTEL_COMPONENT: api
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__HotelPrimaryDb: Data Source=/data/primary/hotel_primary.db
+      ConnectionStrings__HotelReplicaDb: Data Source=/data/replica/hotel_replica.db
+      NODES_SERVICE_URL: http://hotel-nodes:8080
+      BROKER_SERVICE_URL: http://hotel-brokers:8080
+      MIDDLEWARE_DELAY_MS: "0"
+    volumes:
+      - hotel-primary-data:/data/primary
+      - hotel-replica-data:/data/replica
+    networks:
+      - hotel-network
+    depends_on:
+      hotel-nodes:
+        condition: service_started
+      hotel-brokers:
+        condition: service_started
+    restart: unless-stopped
+
+  hotel-nodes:
+    image: hotel-server:lab8
+    environment:
+      HOTEL_COMPONENT: nodes
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+    networks:
+      - hotel-network
+    restart: unless-stopped
+
+  hotel-brokers:
+    image: hotel-server:lab8
+    environment:
+      HOTEL_COMPONENT: brokers
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+    networks:
+      - hotel-network
+    restart: unless-stopped
+
+volumes:
+  hotel-primary-data:
+  hotel-replica-data:
+
+networks:
+  hotel-network:
+    driver: bridge

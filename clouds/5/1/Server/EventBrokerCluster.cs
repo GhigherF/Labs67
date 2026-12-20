@@ -8,10 +8,7 @@ public sealed class EventBrokerCluster : IHostedService, IDisposable
     private readonly ILogger<EventBrokerCluster> _logger;
     private int _nextBroker;
 
-    public EventBrokerCluster(
-        IEnumerable<EventBroker> brokers,
-        ILogger<EventBrokerCluster> logger
-    )
+    public EventBrokerCluster(IEnumerable<EventBroker> brokers, ILogger<EventBrokerCluster> logger)
     {
         _brokers = brokers.ToArray();
         _logger = logger;
@@ -55,7 +52,9 @@ public sealed class EventBrokerCluster : IHostedService, IDisposable
 
     public async Task<EventPublishResult> PublishAsync(DomainEvent message)
     {
-        var firstIndex = (int)((uint)Interlocked.Increment(ref _nextBroker) % (uint)_brokers.Length);
+        var firstIndex = (int)(
+            (uint)Interlocked.Increment(ref _nextBroker) % (uint)_brokers.Length
+        );
         Exception? lastError = null;
 
         for (var offset = 0; offset < _brokers.Length; offset++)
@@ -111,17 +110,18 @@ public sealed class EventBrokerCluster : IHostedService, IDisposable
         _brokers.SelectMany(broker => broker.GetSubscriptions()).ToArray();
 
     public IReadOnlyList<EventDeliveryReport> GetDeliveryReports() =>
-        _brokers.SelectMany(broker => broker.GetDeliveryReports())
+        _brokers
+            .SelectMany(broker => broker.GetDeliveryReports())
             .OrderByDescending(report => report.QueuedAt)
             .ToArray();
 
     public EventDeliveryReport? GetDeliveryReport(Guid eventId) =>
-        _brokers.Select(broker => broker.GetDeliveryReport(eventId))
+        _brokers
+            .Select(broker => broker.GetDeliveryReport(eventId))
             .FirstOrDefault(report => report is not null);
 
     private EventBroker FindBroker(string brokerId) =>
         _brokers.FirstOrDefault(broker =>
             string.Equals(broker.BrokerId, brokerId, StringComparison.OrdinalIgnoreCase)
-        )
-        ?? throw new ArgumentException($"Unknown broker: {brokerId}", nameof(brokerId));
+        ) ?? throw new ArgumentException($"Unknown broker: {brokerId}", nameof(brokerId));
 }

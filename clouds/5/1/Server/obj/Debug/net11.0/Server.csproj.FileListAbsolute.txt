@@ -306,3 +306,4 @@ C:\Users\ghigh\AppData\Local\Temp\labs67-pubsub-build-a7bd383615aa4085ab05b53810
 C:\Users\ghigh\AppData\Local\Temp\labs67-pubsub-build-a7bd383615aa4085ab05b538102ff6e6\Server.runtimeconfig.dev.json
 C:\Users\ghigh\AppData\Local\Temp\labs67-pubsub-build-a7bd383615aa4085ab05b538102ff6e6\Server.dll
 C:\Users\ghigh\AppData\Local\Temp\labs67-pubsub-build-a7bd383615aa4085ab05b538102ff6e6\Server.pdb
+C:\LABS67\labs67\clouds\5\1\Server\bin\Debug\net11.0\Server.exe
